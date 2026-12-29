@@ -673,8 +673,19 @@ thread_local! {
 }
 
 fn heap_sample<'s>(scope: &mut v8::PinScope<'s, '_>, realm: RealmId) -> HeapSample {
-  const RECORDED_TOTAL: f64 = 90000000.0;
-  const RECORDED_USED: f64 = 72000000.0;
+  // fork: randomize recorded heap base per process so every solve does
+  // not report identical performance.memory numbers.
+  fn heap_base() -> (f64, f64) {
+    use std::sync::OnceLock;
+    static BASE: OnceLock<(f64, f64)> = OnceLock::new();
+    *BASE.get_or_init(|| {
+      let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1);
+      let frac = ((seed ^ (seed >> 33)).wrapping_mul(0xff51afd7ed558ccd) >> 40) as f64 / (1u64 << 24) as f64;
+      let total = 70_000_000.0 + frac * 50_000_000.0;
+      (total, total * (0.65 + frac * 0.2))
+    })
+  }
+  let (recorded_total, recorded_used) = heap_base();
   let limit = crate::machine::value("jsHeapSizeLimit").and_then(|value| value.as_f64()).unwrap_or(4395630592.0);
   let at = now(realm);
   let previous = HEAP.with(|heap| *heap.borrow());
@@ -686,8 +697,8 @@ fn heap_sample<'s>(scope: &mut v8::PinScope<'s, '_>, realm: RealmId) -> HeapSamp
   let statistics = scope.get_heap_statistics();
   let (heap_used, heap_total) = (statistics.used_heap_size() as f64, statistics.total_heap_size() as f64);
   let (base_used, base_total) = previous.map(|(_, base_used, base_total, _, _)| (base_used, base_total)).unwrap_or((heap_used, heap_total));
-  let used = (RECORDED_USED + heap_used - base_used).max(1048576.0);
-  let total = (RECORDED_TOTAL + heap_total - base_total).max(used + 262144.0);
+  let used = (recorded_used + heap_used - base_used).max(1048576.0);
+  let total = (recorded_total + heap_total - base_total).max(used + 262144.0);
   HEAP.with(|heap| *heap.borrow_mut() = Some((at, base_used, base_total, total, used)));
   HeapSample { total, used, limit }
 }
