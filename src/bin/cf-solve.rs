@@ -227,7 +227,7 @@ fn parse(arguments: &[String]) -> Result<Options, String> {
   let mut rounds: Option<usize> = None;
   let mut country: Option<String> = None;
   let mut detect_country = false;
-  let mut synthetic = false;
+  let mut synthetic = true; // fork: synthetic identity by default
   let mut unsafe_gpu = false;
   let mut stop_at_clearance = false;
   let mut turnstile = false;
