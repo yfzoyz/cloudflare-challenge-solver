@@ -5,7 +5,7 @@ const CORPUS: &str = include_str!("../data/mac-corpus.json");
 const RENDERER_PARAMETER: &str = "37446";
 const WEBGL_FILE: &str = "webgl-chrome-158-llvmpipe.json";
 const CHROME_HEIGHT: u32 = 60;
-const MENU_BAR_HEIGHT: u32 = 34;
+const MENU_BAR_HEIGHT: u32 = 0;
 
 type Display = (u32, u32, u32, u32, u32, u32, u32);
 type Window = (i64, i64, u32);
@@ -66,7 +66,7 @@ fn short_name(renderer: &str) -> Option<String> {
 }
 
 fn renderer_string(gpu: &str) -> String {
-  format!("ANGLE (Apple, ANGLE Metal Renderer: {gpu}, Unspecified Version)")
+  format!("ANGLE (Mesa, llvmpipe (LLVM 17.0.6, 256 bits), OpenGL 4.5)")
 }
 
 fn weighted<'a, T>(items: &'a [T], weight: impl Fn(&T) -> u32, draw: f64) -> Option<&'a T> {
